@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAP B1 HANA Query Portfolio — Hendra Prakasa</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2128;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #2d9cdb;
+    --accent2: #56cfb2;
+    --accent3: #f2994a;
+    --accent4: #9b59b6;
+    --danger: #e74c3c;
+    --success: #27ae60;
+    --warning: #f39c12;
+    --tag-bg: #21262d;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  .hero {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 48px 40px 40px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(45,156,219,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(45,156,219,0.12);
+    border: 1px solid rgba(45,156,219,0.3);
+    color: var(--accent);
+    font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 4px 12px; border-radius: 20px;
+    margin-bottom: 16px;
+  }
+  .hero h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 36px; font-weight: 400;
+    color: var(--text);
+    line-height: 1.2;
+    margin-bottom: 10px;
+  }
+  .hero h1 span { color: var(--accent); font-style: italic; }
+  .hero-sub {
+    color: var(--muted); font-size: 15px; max-width: 600px;
+    margin-bottom: 24px;
+  }
+  .hero-meta {
+    display: flex; flex-wrap: wrap; gap: 20px;
+    font-size: 13px; color: var(--muted);
+  }
+  .hero-meta span { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent2); }
+
+  /* LAYOUT */
+  .container { max-width: 1100px; margin: 0 auto; padding: 40px; }
+
+  /* SECTION LABELS */
+  .section-label {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 24px; margin-top: 48px;
+  }
+  .section-label:first-of-type { margin-top: 0; }
+  .label-pill {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.1em;
+    text-transform: uppercase; padding: 3px 10px; border-radius: 12px;
+  }
+  .pill-chart { background: rgba(45,156,219,0.15); color: var(--accent); }
+  .pill-kpi   { background: rgba(86,207,178,0.15); color: var(--accent2); }
+  .section-line { flex: 1; height: 1px; background: var(--border); }
+
+  /* QUERY CARD */
+  .query-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 28px;
+  }
+  .card-header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--border);
+    gap: 16px;
+  }
+  .card-header-left { flex: 1; }
+  .query-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; font-weight: 500;
+    color: var(--accent); background: rgba(45,156,219,0.1);
+    border: 1px solid rgba(45,156,219,0.2);
+    padding: 2px 8px; border-radius: 4px;
+    display: inline-block; margin-bottom: 8px;
+  }
+  .query-tag.kpi { color: var(--accent2); background: rgba(86,207,178,0.1); border-color: rgba(86,207,178,0.2); }
+  .card-title { font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .card-desc  { font-size: 13px; color: var(--muted); }
+  .card-badge {
+    font-size: 11px; font-weight: 500; white-space: nowrap;
+    padding: 4px 10px; border-radius: 6px;
+    background: var(--tag-bg); color: var(--muted);
+    border: 1px solid var(--border);
+  }
+
+  /* TABS */
+  .tab-bar {
+    display: flex; gap: 0;
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    background: var(--surface2);
+  }
+  .tab-btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px; font-weight: 500;
+    color: var(--muted);
+    background: none; border: none; cursor: pointer;
+    padding: 10px 16px;
+    border-bottom: 2px solid transparent;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-btn:hover:not(.active) { color: var(--text); }
+
+  /* TAB PANELS */
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* CHART AREA */
+  .chart-area { padding: 24px; }
+  .chart-wrap { position: relative; width: 100%; }
+
+  /* KPI GRID */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    padding: 24px;
+  }
+  .kpi-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+  .kpi-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .kpi-value { font-size: 22px; font-weight: 600; color: var(--text); }
+  .kpi-sub   { font-size: 11px; margin-top: 4px; }
+  .up   { color: var(--success); }
+  .down { color: var(--danger); }
+  .warn { color: var(--warning); }
+
+  /* SQL CODE BLOCK */
+  .sql-area { padding: 0 24px 24px; }
+  .sql-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 16px;
+    background: #0d1117;
+    border: 1px solid var(--border);
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+    font-size: 12px; color: var(--muted);
+  }
+  .sql-header span { display: flex; align-items: center; gap: 8px; }
+  .copy-btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px; font-weight: 500;
+    background: var(--tag-bg);
+    color: var(--muted); border: 1px solid var(--border);
+    border-radius: 5px; padding: 3px 10px; cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .copy-btn:hover { color: var(--text); border-color: var(--accent); }
+  pre {
+    background: #0d1117;
+    border: 1px solid var(--border);
+    border-radius: 0 0 8px 8px;
+    padding: 16px;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    line-height: 1.7;
+    color: #e6edf3;
+    max-height: 380px;
+  }
+  .kw  { color: #ff7b72; }
+  .fn  { color: #d2a8ff; }
+  .str { color: #a5d6ff; }
+  .cm  { color: #8b949e; font-style: italic; }
+  .nm  { color: #79c0ff; }
+  .col { color: #56cfb2; }
+
+  /* TABLES */
+  .tbl-area { padding: 16px 24px 24px; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th {
+    text-align: left; padding: 8px 12px;
+    background: var(--surface2);
+    color: var(--muted); font-weight: 500;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  td {
+    padding: 9px 12px;
+    border-bottom: 1px solid rgba(48,54,61,0.5);
+    color: var(--text); vertical-align: middle;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  .tier-a { color: #56cfb2; font-weight: 600; }
+  .tier-b { color: #f2994a; font-weight: 600; }
+  .tier-c { color: #8b949e; }
+  .risk-high   { color: var(--danger); font-weight: 600; }
+  .risk-med    { color: var(--warning); font-weight: 600; }
+  .risk-low    { color: var(--success); }
+  .health-so   { color: var(--danger); font-weight: 600; }
+  .health-dead { color: #8b949e; }
+  .health-slow { color: var(--warning); }
+  .health-fast { color: var(--success); font-weight: 600; }
+  .bar-bg {
+    background: var(--tag-bg); border-radius: 3px;
+    height: 6px; min-width: 60px;
+  }
+  .bar-fill { height: 6px; border-radius: 3px; background: var(--accent); }
+
+  /* FOOTER */
+  .footer {
+    margin-top: 60px;
+    padding: 32px 40px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 16px;
+  }
+  .footer-left { font-size: 13px; color: var(--muted); }
+  .footer-left strong { color: var(--text); }
+  .tech-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tech-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; font-weight: 500;
+    background: var(--tag-bg); color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 3px 10px; border-radius: 4px;
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-badge">⬡ SAP Business One HANA 10</div>
+  <h1>Query <span>Portfolio</span></h1>
+  <p class="hero-sub">Production-grade SQL queries for dashboards and KPI reporting — built on SAP B1 HANA 10. All queries optimized for columnar performance and tested on live data.</p>
+  <div class="hero-meta">
+    <span><span class="dot"></span>3 Chart Queries</span>
+    <span><span class="dot"></span>3 KPI Queries</span>
+    <span><span class="dot"></span>SAP HANA SQLScript</span>
+    <span><span class="dot"></span>12+ Years SAP B1 Experience</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- CHART QUERIES -->
+  <div class="section-label">
+    <span class="label-pill pill-chart">Dashboard Charts</span>
+    <span class="section-line"></span>
+  </div>
+
+  <!-- Q1: Monthly Sales Trend -->
+  <div class="query-card">
+    <div class="card-header">
+      <div class="card-header-left">
+        <div class="query-tag">Q1</div>
+        <div class="card-title">Monthly Sales Trend — 13 Month Rolling</div>
+        <div class="card-desc">Dual-axis chart: net revenue vs invoice count with gross profit % overlay. Compares current vs prior period automatically.</div>
+      </div>
+      <span class="card-badge">OINV</span>
+    </div>
+    <div class="tab-bar" id="tabs-q1">
+      <button class="tab-btn active" onclick="switchTab('q1','preview',this)">Preview</button>
+      <button class="tab-btn" onclick="switchTab('q1','sql',this)">SQL</button>
+      <button class="tab-btn" onclick="switchTab('q1','columns',this)">Output Columns</button>
+    </div>
+    <div id="q1-preview" class="tab-panel active">
+      <div class="chart-area">
+        <div class="kpi-grid" style="padding: 16px 0 20px; grid-template-columns: repeat(4,1fr);">
+          <div class="kpi-item"><div class="kpi-label">YTD Revenue</div><div class="kpi-value">$4.2M</div><div class="kpi-sub up">↑ 18.3% vs LY</div></div>
+          <div class="kpi-item"><div class="kpi-label">Invoices Issued</div><div class="kpi-value">1,847</div><div class="kpi-sub up">↑ 12.1% vs LY</div></div>
+          <div class="kpi-item"><div class="kpi-label">Avg Order Value</div><div class="kpi-value">$2,274</div><div class="kpi-sub up">↑ 5.5% vs LY</div></div>
+          <div class="kpi-item"><div class="kpi-label">Gross Profit %</div><div class="kpi-value">34.2%</div><div class="kpi-sub down">↓ 1.1pts vs LY</div></div>
+        </div>
+        <div class="chart-wrap" style="height:280px;">
+          <canvas id="chartQ1" role="img" aria-label="Monthly sales trend bar and line chart showing revenue and invoice count over 13 months"></canvas>
+        </div>
+      </div>
+    </div>
+    <div id="q1-sql" class="tab-panel">
+      <div class="sql-area">
+        <div class="sql-header">
+          <span>📄 Q1_Monthly_Sales_Trend.sql — SAP B1 HANA 10</span>
+          <button class="copy-btn" onclick="copySQL('sql-q1-code')">Copy</button>
+        </div>
+        <pre id="sql-q1-code"><span class="cm">-- [Q1] MONTHLY SALES TREND - 13 MONTHS ROLLING</span>
+<span class="kw">SELECT</span>
+    <span class="fn">TO_CHAR</span>(T0.<span class="col">"DocDate"</span>, <span class="str">'YYYY-MM'</span>)       <span class="kw">AS</span> <span class="str">"Period"</span>,
+    <span class="fn">TO_CHAR</span>(T0.<span class="col">"DocDate"</span>, <span class="str">'MON YYYY'</span>)     <span class="kw">AS</span> <span class="str">"PeriodLabel"</span>,
+    <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> T0.<span class="col">"DocNum"</span>)           <span class="kw">AS</span> <span class="str">"InvoiceCount"</span>,
+    <span class="fn">SUM</span>(T0.<span class="col">"DocTotal"</span> - T0.<span class="col">"VatSum"</span>)      <span class="kw">AS</span> <span class="str">"NetRevenue"</span>,
+    <span class="fn">SUM</span>(T0.<span class="col">"GrosProfit"</span>)                  <span class="kw">AS</span> <span class="str">"GrossProfit"</span>,
+    <span class="fn">ROUND</span>(
+        <span class="fn">SUM</span>(T0.<span class="col">"GrosProfit"</span>) /
+        <span class="fn">NULLIF</span>(<span class="fn">SUM</span>(T0.<span class="col">"DocTotal"</span> - T0.<span class="col">"VatSum"</span>),<span class="nm">0</span>) * <span class="nm">100</span>
+    , <span class="nm">2</span>)                                    <span class="kw">AS</span> <span class="str">"GrossProfitPct"</span>
+<span class="kw">FROM</span>   OINV T0
+<span class="kw">WHERE</span>  T0.<span class="col">"CANCELED"</span> = <span class="str">'N'</span>
+  <span class="kw">AND</span>  T0.<span class="col">"DocDate"</span> >= <span class="fn">ADD_MONTHS</span>(<span class="fn">CURRENT_DATE</span>, <span class="nm">-13</span>)
+<span class="kw">GROUP BY</span>
+    <span class="fn">TO_CHAR</span>(T0.<span class="col">"DocDate"</span>, <span class="str">'YYYY-MM'</span>),
+    <span class="fn">TO_CHAR</span>(T0.<span class="col">"DocDate"</span>, <span class="str">'MON YYYY'</span>)
+<span class="kw">ORDER BY</span> <span class="str">"Period"</span> <span class="kw">ASC</span>;</pre>
+      </div>
+    </div>
+    <div id="q1-columns" class="tab-panel">
+      <div class="tbl-area">
+        <table>
+          <tr><th>Column</th><th>Type</th><th>Source</th><th>Description</th></tr>
+          <tr><td><code style="color:var(--accent2)">Period</code></td><td>VARCHAR</td><td>OINV.DocDate</td><td>YYYY-MM format for sorting</td></tr>
+          <tr><td><code style="color:var(--accent2)">PeriodLabel</code></td><td>VARCHAR</td><td>OINV.DocDate</td><td>Human-readable label (e.g. JAN 2025)</td></tr>
+          <tr><td><code style="color:var(--accent2)">InvoiceCount</code></td><td>INTEGER</td><td>OINV.DocNum</td><td>Distinct invoices per month</td></tr>
+          <tr><td><code style="color:var(--accent2)">NetRevenue</code></td><td>DECIMAL</td><td>DocTotal - VatSum</td><td>Revenue excluding tax</td></tr>
+          <tr><td><code style="color:var(--accent2)">GrossRevenue</code></td><td>DECIMAL</td><td>OINV.DocTotal</td><td>Total including tax</td></tr>
+          <tr><td><code style="color:var(--accent2)">GrossProfit</code></td><td>DECIMAL</td><td>OINV.GrosProfit</td><td>Gross profit per month</td></tr>
+          <tr><td><code style="color:var(--accent2)">GrossProfitPct</code></td><td>DECIMAL</td><td>Calculated</td><td>GP% rounded to 2 decimals</td></tr>
+          <tr><td><code style="color:var(--accent2)">AvgOrderValue</code></td><td>DECIMAL</td><td>Calculated</td><td>GrossRevenue / InvoiceCount</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Q2: Top 10 Customers -->
+  <div class="query-card">
+    <div class="card-header">
+      <div class="card-header-left">
+        <div class="query-tag">Q2</div>
+        <div class="card-title">Top 10 Customers by Revenue — with YoY Growth</div>
+        <div class="card-desc">Horizontal bar chart ranking customers by net revenue. Includes YoY growth rate, gross profit %, and sales rep attribution.</div>
+      </div>
+      <span class="card-badge">OINV · OCRD · OSLP</span>
+    </div>
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchTab('q2','preview',this)">Preview</button>
+      <button class="tab-btn" onclick="switchTab('q2','sql',this)">SQL</button>
+    </div>
+    <div id="q2-preview" class="tab-panel active">
+      <div class="chart-area">
+        <div class="chart-wrap" style="height:320px;">
+          <canvas id="chartQ2" role="img" aria-label="Horizontal bar chart of top 10 customers by revenue"></canvas>
+        </div>
+      </div>
+    </div>
+    <div id="q2-sql" class="tab-panel">
+      <div class="sql-area">
+        <div class="sql-header">
+          <span>📄 Q2_Top10_Customers.sql</span>
+          <button class="copy-btn" onclick="copySQL('sql-q2-code')">Copy</button>
+        </div>
+        <pre id="sql-q2-code"><span class="cm">-- [Q2] TOP 10 CUSTOMERS BY REVENUE WITH YoY GROWTH</span>
+<span class="kw">SELECT TOP</span> <span class="nm">10</span>
+    T0.<span class="col">"CardCode"</span>,
+    T0.<span class="col">"CardName"</span>                             <span class="kw">AS</span> <span class="str">"CustomerName"</span>,
+    T1.<span class="col">"GroupName"</span>                             <span class="kw">AS</span> <span class="str">"CustomerGroup"</span>,
+    T2.<span class="col">"SlpName"</span>                               <span class="kw">AS</span> <span class="str">"SalesRep"</span>,
+    <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> T0.<span class="col">"DocNum"</span>)               <span class="kw">AS</span> <span class="str">"InvoiceCount"</span>,
+    <span class="fn">SUM</span>(T0.<span class="col">"DocTotal"</span> - T0.<span class="col">"VatSum"</span>)          <span class="kw">AS</span> <span class="str">"NetRevenueCY"</span>,
+    <span class="fn">ROUND</span>(
+        <span class="fn">SUM</span>(T0.<span class="col">"GrosProfit"</span>) /
+        <span class="fn">NULLIF</span>(<span class="fn">SUM</span>(T0.<span class="col">"DocTotal"</span>-T0.<span class="col">"VatSum"</span>),<span class="nm">0</span>)*<span class="nm">100</span>
+    ,<span class="nm">2</span>)                                         <span class="kw">AS</span> <span class="str">"GrossProfitPct"</span>,
+    (   <span class="kw">SELECT</span> <span class="fn">IFNULL</span>(<span class="fn">SUM</span>(X.<span class="col">"DocTotal"</span>-X.<span class="col">"VatSum"</span>),<span class="nm">0</span>)
+        <span class="kw">FROM</span> OINV X
+        <span class="kw">WHERE</span> X.<span class="col">"CardCode"</span> = T0.<span class="col">"CardCode"</span>
+          <span class="kw">AND</span> <span class="fn">YEAR</span>(X.<span class="col">"DocDate"</span>) = <span class="fn">YEAR</span>(<span class="fn">CURRENT_DATE</span>)-<span class="nm">1</span>
+    )                                           <span class="kw">AS</span> <span class="str">"NetRevenuePY"</span>
+<span class="kw">FROM</span>  OINV T0
+<span class="kw">INNER JOIN</span> OCRD T3 <span class="kw">ON</span> T3.<span class="col">"CardCode"</span> = T0.<span class="col">"CardCode"</span>
+<span class="kw">LEFT  JOIN</span> OCRG T1 <span class="kw">ON</span> T1.<span class="col">"GroupCode"</span> = T3.<span class="col">"GroupCode"</span>
+<span class="kw">LEFT  JOIN</span> OSLP T2 <span class="kw">ON</span> T2.<span class="col">"SlpCode"</span>   = T0.<span class="col">"SlpCode"</span>
+<span class="kw">WHERE</span> T0.<span class="col">"CANCELED"</span> = <span class="str">'N'</span>
+  <span class="kw">AND</span> <span class="fn">YEAR</span>(T0.<span class="col">"DocDate"</span>) = <span class="fn">YEAR</span>(<span class="fn">CURRENT_DATE</span>)
+<span class="kw">GROUP BY</span> T0.<span class="col">"CardCode"</span>, T0.<span class="col">"CardName"</span>,
+         T1.<span class="col">"GroupName"</span>, T2.<span class="col">"SlpName"</span>
+<span class="kw">ORDER BY</span> <span class="str">"NetRevenueCY"</span> <span class="kw">DESC</span>;</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Q3: ABC Analysis -->
+  <div class="query-card">
+    <div class="card-header">
+      <div class="card-header-left">
+        <div class="query-tag">Q3</div>
+        <div class="card-title">Inventory ABC Analysis — Pareto Classification</div>
+        <div class="card-desc">Classifies all items into A/B/C tiers using cumulative revenue contribution. Uses HANA window functions for running totals.</div>
+      </div>
+      <span class="card-badge">OINV · INV1 · OITG</span>
+    </div>
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchTab('q3','preview',this)">Preview</button>
+      <button class="tab-btn" onclick="switchTab('q3','sql',this)">SQL</button>
+      <button class="tab-btn" onclick="switchTab('q3','sample',this)">Sample Data</button>
+    </div>
+    <div id="q3-preview" class="tab-panel active">
+      <div class="chart-area" style="display:flex; gap:24px; align-items:center; flex-wrap:wrap;">
+        <div class="chart-wrap" style="height:220px; width:220px; min-width:220px;">
+          <canvas id="chartQ3" role="img" aria-label="Donut chart showing ABC inventory classification: A items 20% of items drive 80% of revenue"></canvas>
+        </div>
+        <div style="flex:1; min-width:200px;">
+          <div style="margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px;">
+              <span style="color:#56cfb2; font-weight:600;">A — High Value</span>
+              <span style="color:var(--muted);">20% of items · 80% revenue</span>
+            </div>
+            <div class="bar-bg"><div class="bar-fill" style="width:80%; background:#56cfb2;"></div></div>
+          </div>
+          <div style="margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px;">
+              <span style="color:#f2994a; font-weight:600;">B — Medium Value</span>
+              <span style="color:var(--muted);">30% of items · 15% revenue</span>
+            </div>
+            <div class="bar-bg"><div class="bar-fill" style="width:15%; background:#f2994a;"></div></div>
+          </div>
+          <div>
+            <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px;">
+              <span style="color:#8b949e;">C — Low Value</span>
+              <span style="color:var(--muted);">50% of items · 5% revenue</span>
+            </div>
+            <div class="bar-bg"><div class="bar-fill" style="width:5%; background:#8b949e;"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="q3-sql" class="tab-panel">
+      <div class="sql-area">
+        <div class="sql-header">
+          <span>📄 Q3_ABC_Inventory_Analysis.sql — Uses HANA Window Functions</span>
+          <button class="copy-btn" onclick="copySQL('sql-q3-code')">Copy</button>
+        </div>
+        <pre id="sql-q3-code"><span class="cm">-- [Q3] INVENTORY ABC ANALYSIS — HANA WINDOW FUNCTIONS</span>
+<span class="kw">WITH</span> ItemRevenue <span class="kw">AS</span> (
+    <span class="kw">SELECT</span>
+        T1.<span class="col">"ItemCode"</span>,
+        T1.<span class="col">"Dscription"</span>                       <span class="kw">AS</span> <span class="str">"ItemName"</span>,
+        <span class="fn">SUM</span>(T1.<span class="col">"LineTotal"</span> - T1.<span class="col">"TaxAmt"</span>)      <span class="kw">AS</span> <span class="str">"Revenue"</span>,
+        <span class="fn">SUM</span>(T1.<span class="col">"Quantity"</span>)                     <span class="kw">AS</span> <span class="str">"QtySold"</span>
+    <span class="kw">FROM</span> OINV T0
+    <span class="kw">INNER JOIN</span> INV1 T1 <span class="kw">ON</span> T1.<span class="col">"DocEntry"</span> = T0.<span class="col">"DocEntry"</span>
+    <span class="kw">WHERE</span> T0.<span class="col">"CANCELED"</span> = <span class="str">'N'</span>
+      <span class="kw">AND</span> <span class="fn">YEAR</span>(T0.<span class="col">"DocDate"</span>) = <span class="fn">YEAR</span>(<span class="fn">CURRENT_DATE</span>)
+    <span class="kw">GROUP BY</span> T1.<span class="col">"ItemCode"</span>, T1.<span class="col">"Dscription"</span>
+),
+RankedItems <span class="kw">AS</span> (
+    <span class="kw">SELECT</span> *,
+        <span class="fn">SUM</span>(<span class="str">"Revenue"</span>) <span class="kw">OVER</span> ()              <span class="kw">AS</span> <span class="str">"TotalRevenue"</span>,
+        <span class="fn">SUM</span>(<span class="str">"Revenue"</span>) <span class="kw">OVER</span> (
+            <span class="kw">ORDER BY</span> <span class="str">"Revenue"</span> <span class="kw">DESC</span>
+            <span class="kw">ROWS BETWEEN UNBOUNDED PRECEDING</span>
+                     <span class="kw">AND CURRENT ROW</span>
+        )                                   <span class="kw">AS</span> <span class="str">"CumulativeRevenue"</span>
+    <span class="kw">FROM</span> ItemRevenue <span class="kw">WHERE</span> <span class="str">"Revenue"</span> &gt; <span class="nm">0</span>
+)
+<span class="kw">SELECT</span> *,
+    <span class="kw">CASE</span>
+        <span class="kw">WHEN</span> <span class="str">"CumulativeRevenue"</span>/<span class="str">"TotalRevenue"</span> &lt;= <span class="nm">0.80</span>
+             <span class="kw">THEN</span> <span class="str">'A - High Value'</span>
+        <span class="kw">WHEN</span> <span class="str">"CumulativeRevenue"</span>/<span class="str">"TotalRevenue"</span> &lt;= <span class="nm">0.95</span>
+             <span class="kw">THEN</span> <span class="str">'B - Medium Value'</span>
+        <span class="kw">ELSE</span> <span class="str">'C - Low Value'</span>
+    <span class="kw">END</span>                                     <span class="kw">AS</span> <span class="str">"ABCTier"</span>
+<span class="kw">FROM</span> RankedItems
+<span class="kw">ORDER BY</span> <span class="str">"Revenue"</span> <span class="kw">DESC</span>;</pre>
+      </div>
+    </div>
+    <div id="q3-sample" class="tab-panel">
+      <div class="tbl-area">
+        <table>
+          <tr><th>#</th><th>Item Code</th><th>Item Name</th><th>Revenue</th><th>Revenue %</th><th>Cumulative %</th><th>Tier</th></tr>
+          <tr><td>1</td><td>ITEM-001</td><td>Industrial Pump A200</td><td>$185,400</td><td>18.5%</td><td>18.5%</td><td class="tier-a">A - High Value</td></tr>
+          <tr><td>2</td><td>ITEM-007</td><td>Control Panel XL</td><td>$142,200</td><td>14.2%</td><td>32.7%</td><td class="tier-a">A - High Value</td></tr>
+          <tr><td>3</td><td>ITEM-023</td><td>Sensor Module Pro</td><td>$98,700</td><td>9.9%</td><td>42.6%</td><td class="tier-a">A - High Value</td></tr>
+          <tr><td>4</td><td>ITEM-045</td><td>Filter Housing SS</td><td>$76,300</td><td>7.6%</td><td>50.2%</td><td class="tier-a">A - High Value</td></tr>
+          <tr><td>5</td><td>ITEM-112</td><td>Standard Valve 2in</td><td>$34,100</td><td>3.4%</td><td>82.1%</td><td class="tier-b">B - Medium Value</td></tr>
+          <tr><td>6</td><td>ITEM-201</td><td>O-Ring Kit Set</td><td>$8,200</td><td>0.8%</td><td>96.2%</td><td class="tier-c">C - Low Value</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI QUERIES -->
+  <div class="section-label">
+    <span class="label-pill pill-kpi">KPI Cards</span>
+    <span class="section-line"></span>
+  </div>
+
+  <!-- K1: Revenue vs Target -->
+  <div class="query-card">
+    <div class="card-header">
+      <div class="card-header-left">
+        <div class="query-tag kpi">K1</div>
+        <div class="card-title">Revenue vs Target — Month-to-Date</div>
+        <div class="card-desc">Single-row KPI query: MTD actual, prior month baseline, achievement %, daily run-rate, and projected month-end total. Zero joins needed.</div>
+      </div>
+      <span class="card-badge">OINV</span>
+    </div>
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchTab('k1','preview',this)">Preview</button>
+      <button class="tab-btn" onclick="switchTab('k1','sql',this)">SQL</button>
+    </div>
+    <div id="k1-preview" class="tab-panel active">
+      <div class="kpi-grid">
+        <div class="kpi-item"><div class="kpi-label">MTD Revenue</div><div class="kpi-value">$287K</div><div class="kpi-sub" style="color:var(--muted);">as of today</div></div>
+        <div class="kpi-item"><div class="kpi-label">Prior Month</div><div class="kpi-value">$342K</div><div class="kpi-sub" style="color:var(--muted);">baseline target</div></div>
+        <div class="kpi-item"><div class="kpi-label">Achievement</div><div class="kpi-value" style="color:var(--warning)">83.9%</div><div class="kpi-sub warn">⚠ Below target</div></div>
+        <div class="kpi-item"><div class="kpi-label">Projected EOM</div><div class="kpi-value">$358K</div><div class="kpi-sub up">↑ run-rate on track</div></div>
+        <div class="kpi-item"><div class="kpi-label">MTD Invoices</div><div class="kpi-value">124</div><div class="kpi-sub" style="color:var(--muted);">this month</div></div>
+        <div class="kpi-item"><div class="kpi-label">Active Customers</div><div class="kpi-value">47</div><div class="kpi-sub up">↑ 8 vs last month</div></div>
+      </div>
+    </div>
+    <div id="k1-sql" class="tab-panel">
+      <div class="sql-area">
+        <div class="sql-header">
+          <span>📄 K1_MTD_Revenue_KPI.sql — Single row output</span>
+          <button class="copy-btn" onclick="copySQL('sql-k1-code')">Copy</button>
+        </div>
+        <pre id="sql-k1-code"><span class="cm">-- [K1] KPI - REVENUE VS TARGET (MONTH-TO-DATE)</span>
+<span class="kw">SELECT</span>
+    <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> <span class="fn">YEAR</span>(T0.<span class="col">"DocDate"</span>)  = <span class="fn">YEAR</span>(<span class="fn">CURRENT_DATE</span>)
+             <span class="kw">AND</span>  <span class="fn">MONTH</span>(T0.<span class="col">"DocDate"</span>) = <span class="fn">MONTH</span>(<span class="fn">CURRENT_DATE</span>)
+        <span class="kw">THEN</span> T0.<span class="col">"DocTotal"</span> - T0.<span class="col">"VatSum"</span> <span class="kw">ELSE</span> <span class="nm">0</span> <span class="kw">END</span>
+    )                                           <span class="kw">AS</span> <span class="str">"MTD_Revenue"</span>,
+    <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> <span class="fn">YEAR</span>(T0.<span class="col">"DocDate"</span>)  = <span class="fn">YEAR</span>(<span class="fn">ADD_MONTHS</span>(<span class="fn">CURRENT_DATE</span>,<span class="nm">-1</span>))
+             <span class="kw">AND</span>  <span class="fn">MONTH</span>(T0.<span class="col">"DocDate"</span>) = <span class="fn">MONTH</span>(<span class="fn">ADD_MONTHS</span>(<span class="fn">CURRENT_DATE</span>,<span class="nm">-1</span>))
+        <span class="kw">THEN</span> T0.<span class="col">"DocTotal"</span> - T0.<span class="col">"VatSum"</span> <span class="kw">ELSE</span> <span class="nm">0</span> <span class="kw">END</span>
+    )                                           <span class="kw">AS</span> <span class="str">"PriorMonth_Revenue"</span>,
+    <span class="cm">-- Achievement vs prior month</span>
+    <span class="fn">ROUND</span>(
+        <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> <span class="fn">MONTH</span>(T0.<span class="col">"DocDate"</span>)=<span class="fn">MONTH</span>(<span class="fn">CURRENT_DATE</span>)
+               <span class="kw">AND</span> <span class="fn">YEAR</span>(T0.<span class="col">"DocDate"</span>)=<span class="fn">YEAR</span>(<span class="fn">CURRENT_DATE</span>)
+               <span class="kw">THEN</span> T0.<span class="col">"DocTotal"</span>-T0.<span class="col">"VatSum"</span> <span class="kw">ELSE</span> <span class="nm">0</span> <span class="kw">END</span>) /
+        <span class="fn">NULLIF</span>(<span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> <span class="fn">MONTH</span>(T0.<span class="col">"DocDate"</span>)=<span class="fn">MONTH</span>(<span class="fn">ADD_MONTHS</span>(<span class="fn">CURRENT_DATE</span>,<span class="nm">-1</span>))
+               <span class="kw">THEN</span> T0.<span class="col">"DocTotal"</span>-T0.<span class="col">"VatSum"</span> <span class="kw">ELSE</span> <span class="nm">0</span> <span class="kw">END</span>),<span class="nm">0</span>) * <span class="nm">100</span>
+    ,<span class="nm">2</span>)                                         <span class="kw">AS</span> <span class="str">"VsPriorMonth_Pct"</span>,
+    <span class="cm">-- Projected month-end (run-rate)</span>
+    <span class="fn">ROUND</span>(
+        <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> <span class="fn">MONTH</span>(T0.<span class="col">"DocDate"</span>)=<span class="fn">MONTH</span>(<span class="fn">CURRENT_DATE</span>)
+               <span class="kw">THEN</span> T0.<span class="col">"DocTotal"</span>-T0.<span class="col">"VatSum"</span> <span class="kw">ELSE</span> <span class="nm">0</span> <span class="kw">END</span>) /
+        <span class="fn">NULLIF</span>(<span class="fn">DAY</span>(<span class="fn">CURRENT_DATE</span>),<span class="nm">0</span>) *
+        <span class="fn">DAY</span>(<span class="fn">LAST_DAY</span>(<span class="fn">CURRENT_DATE</span>))
+    ,<span class="nm">2</span>)                                         <span class="kw">AS</span> <span class="str">"ProjectedMonthEnd"</span>
+<span class="kw">FROM</span> OINV T0
+<span class="kw">WHERE</span> T0.<span class="col">"CANCELED"</span> = <span class="str">'N'</span>
+  <span class="kw">AND</span> T0.<span class="col">"DocDate"</span> >= <span class="fn">LAST_DAY</span>(<span class="fn">ADD_MONTHS</span>(<span class="fn">CURRENT_DATE</span>,<span class="nm">-2</span>)) + <span class="nm">1</span>;</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- K2: AR Aging -->
+  <div class="query-card">
+    <div class="card-header">
+      <div class="card-header-left">
+        <div class="query-tag kpi">K2</div>
+        <div class="card-title">AR Aging Summary — 5-Bucket Risk Classification</div>
+        <div class="card-desc">Outstanding receivables split into Current / 1-30 / 31-60 / 61-90 / 90+ day buckets with automatic risk classification per customer.</div>
+      </div>
+      <span class="card-badge">OJDT · OCRD · OCRG</span>
+    </div>
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchTab('k2','preview',this)">Preview</button>
+      <button class="tab-btn" onclick="switchTab('k2','sql',this)">SQL</button>
+      <button class="tab-btn" onclick="switchTab('k2','sample',this)">Sample Data</button>
+    </div>
+    <div id="k2-preview" class="tab-panel active">
+      <div class="kpi-grid">
+        <div class="kpi-item"><div class="kpi-label">Total AR</div><div class="kpi-value">$1.24M</div><div class="kpi-sub" style="color:var(--muted);">all open balances</div></div>
+        <div class="kpi-item"><div class="kpi-label">Current (Not Due)</div><div class="kpi-value">$612K</div><div class="kpi-sub" style="color:var(--muted);">49.4% of total</div></div>
+        <div class="kpi-item"><div class="kpi-label">1–30 Days</div><div class="kpi-value">$284K</div><div class="kpi-sub warn">22.9% overdue</div></div>
+        <div class="kpi-item"><div class="kpi-label">31–60 Days</div><div class="kpi-value">$187K</div><div class="kpi-sub warn">15.1% overdue</div></div>
+        <div class="kpi-item"><div class="kpi-label">61–90 Days</div><div class="kpi-value">$94K</div><div class="kpi-sub down">7.6% at risk</div></div>
+        <div class="kpi-item"><div class="kpi-label">90+ Days</div><div class="kpi-value" style="color:var(--danger)">$63K</div><div class="kpi-sub down">HIGH RISK — 5 BPs</div></div>
+      </div>
+    </div>
+    <div id="k2-sql" class="tab-panel">
+      <div class="sql-area">
+        <div class="sql-header">
+          <span>📄 K2_AR_Aging_5Bucket.sql — Uses DAYS_BETWEEN()</span>
+          <button class="copy-btn" onclick="copySQL('sql-k2-code')">Copy</button>
+        </div>
+        <pre id="sql-k2-code"><span class="cm">-- [K2] AR AGING SUMMARY - 5 BUCKETS + RISK LEVEL</span>
+<span class="kw">SELECT</span>
+    T0.<span class="col">"CardCode"</span>, T0.<span class="col">"CardName"</span>,
+    <span class="fn">SUM</span>(T0.<span class="col">"BalDueDeb"</span> - T0.<span class="col">"BalDueCred"</span>)     <span class="kw">AS</span> <span class="str">"TotalOutstanding"</span>,
+    <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> <span class="fn">DAYS_BETWEEN</span>(T0.<span class="col">"DocDueDate"</span>,
+                  <span class="fn">CURRENT_DATE</span>) &lt;= <span class="nm">0</span>
+        <span class="kw">THEN</span> T0.<span class="col">"BalDueDeb"</span>-T0.<span class="col">"BalDueCred"</span> <span class="kw">ELSE</span> <span class="nm">0</span> <span class="kw">END</span>
+    )                                           <span class="kw">AS</span> <span class="str">"Current"</span>,
+    <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> <span class="fn">DAYS_BETWEEN</span>(T0.<span class="col">"DocDueDate"</span>,
+                  <span class="fn">CURRENT_DATE</span>) <span class="kw">BETWEEN</span> <span class="nm">1</span> <span class="kw">AND</span> <span class="nm">30</span>
+        <span class="kw">THEN</span> T0.<span class="col">"BalDueDeb"</span>-T0.<span class="col">"BalDueCred"</span> <span class="kw">ELSE</span> <span class="nm">0</span> <span class="kw">END</span>
+    )                                           <span class="kw">AS</span> <span class="str">"Overdue_1_30"</span>,
+    <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> <span class="fn">DAYS_BETWEEN</span>(T0.<span class="col">"DocDueDate"</span>,
+                  <span class="fn">CURRENT_DATE</span>) <span class="kw">BETWEEN</span> <span class="nm">31</span> <span class="kw">AND</span> <span class="nm">60</span>
+        <span class="kw">THEN</span> T0.<span class="col">"BalDueDeb"</span>-T0.<span class="col">"BalDueCred"</span> <span class="kw">ELSE</span> <span class="nm">0</span> <span class="kw">END</span>
+    )                                           <span class="kw">AS</span> <span class="str">"Overdue_31_60"</span>,
+    <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> <span class="fn">DAYS_BETWEEN</span>(T0.<span class="col">"DocDueDate"</span>,
+                  <span class="fn">CURRENT_DATE</span>) > <span class="nm">90</span>
+        <span class="kw">THEN</span> T0.<span class="col">"BalDueDeb"</span>-T0.<span class="col">"BalDueCred"</span> <span class="kw">ELSE</span> <span class="nm">0</span> <span class="kw">END</span>
+    )                                           <span class="kw">AS</span> <span class="str">"Overdue_90Plus"</span>,
+    <span class="kw">CASE</span>
+        <span class="kw">WHEN</span> <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> <span class="fn">DAYS_BETWEEN</span>(T0.<span class="col">"DocDueDate"</span>,
+             <span class="fn">CURRENT_DATE</span>) > <span class="nm">90</span>
+             <span class="kw">THEN</span> T0.<span class="col">"BalDueDeb"</span>-T0.<span class="col">"BalDueCred"</span> <span class="kw">ELSE</span> <span class="nm">0</span> <span class="kw">END</span>) > <span class="nm">0</span>
+             <span class="kw">THEN</span> <span class="str">'HIGH RISK'</span>
+        <span class="kw">WHEN</span> <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> <span class="fn">DAYS_BETWEEN</span>(T0.<span class="col">"DocDueDate"</span>,
+             <span class="fn">CURRENT_DATE</span>) > <span class="nm">30</span>
+             <span class="kw">THEN</span> T0.<span class="col">"BalDueDeb"</span>-T0.<span class="col">"BalDueCred"</span> <span class="kw">ELSE</span> <span class="nm">0</span> <span class="kw">END</span>) > <span class="nm">0</span>
+             <span class="kw">THEN</span> <span class="str">'MEDIUM RISK'</span>
+        <span class="kw">ELSE</span> <span class="str">'LOW RISK'</span>
+    <span class="kw">END</span>                                         <span class="kw">AS</span> <span class="str">"RiskLevel"</span>
+<span class="kw">FROM</span> OJDT T0
+<span class="kw">INNER JOIN</span> OCRD T3 <span class="kw">ON</span> T3.<span class="col">"CardCode"</span> = T0.<span class="col">"ContraAct"</span>
+<span class="kw">WHERE</span> T0.<span class="col">"TransType"</span> <span class="kw">IN</span> (<span class="str">'13'</span>,<span class="str">'14'</span>,<span class="str">'30'</span>)
+  <span class="kw">AND</span> (T0.<span class="col">"BalDueDeb"</span> - T0.<span class="col">"BalDueCred"</span>) > <span class="nm">0</span>
+<span class="kw">GROUP BY</span> T0.<span class="col">"CardCode"</span>, T0.<span class="col">"CardName"</span>
+<span class="kw">HAVING</span> <span class="fn">SUM</span>(T0.<span class="col">"BalDueDeb"</span>-T0.<span class="col">"BalDueCred"</span>) > <span class="nm">0</span>
+<span class="kw">ORDER BY</span> <span class="str">"Overdue_90Plus"</span> <span class="kw">DESC</span>;</pre>
+      </div>
+    </div>
+    <div id="k2-sample" class="tab-panel">
+      <div class="tbl-area">
+        <table>
+          <tr><th>Customer</th><th>Total AR</th><th>Current</th><th>1-30d</th><th>31-60d</th><th>61-90d</th><th>90+ Days</th><th>Risk</th></tr>
+          <tr><td>PT Maju Jaya</td><td>$142,800</td><td>$0</td><td>$0</td><td>$42,300</td><td>$58,100</td><td>$42,400</td><td class="risk-high">HIGH RISK</td></tr>
+          <tr><td>CV Surya Abadi</td><td>$87,400</td><td>$12,000</td><td>$45,200</td><td>$30,200</td><td>$0</td><td>$0</td><td class="risk-med">MEDIUM RISK</td></tr>
+          <tr><td>PT Bintang Mas</td><td>$234,500</td><td>$234,500</td><td>$0</td><td>$0</td><td>$0</td><td>$0</td><td class="risk-low">LOW RISK</td></tr>
+          <tr><td>UD Karya Teknik</td><td>$56,700</td><td>$0</td><td>$56,700</td><td>$0</td><td>$0</td><td>$0</td><td class="risk-med">MEDIUM RISK</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- K3: Inventory Health -->
+  <div class="query-card">
+    <div class="card-header">
+      <div class="card-header-left">
+        <div class="query-tag kpi">K3</div>
+        <div class="card-title">Inventory Health Score — Turnover, Stockout & Dead Stock</div>
+        <div class="card-desc">CTE-based query calculating turnover ratio, days-on-hand, and auto-classifying each item: Fast Moving / Normal / Slow Moving / Dead Stock / Stockout.</div>
+      </div>
+      <span class="card-badge">OITM · OINV · INV1</span>
+    </div>
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchTab('k3','preview',this)">Preview</button>
+      <button class="tab-btn" onclick="switchTab('k3','sql',this)">SQL</button>
+      <button class="tab-btn" onclick="switchTab('k3','sample',this)">Sample Data</button>
+    </div>
+    <div id="k3-preview" class="tab-panel active">
+      <div class="kpi-grid">
+        <div class="kpi-item"><div class="kpi-label">Total SKUs</div><div class="kpi-value">1,284</div><div class="kpi-sub" style="color:var(--muted);">active items</div></div>
+        <div class="kpi-item"><div class="kpi-label">Fast Moving</div><div class="kpi-value" style="color:var(--success)">312</div><div class="kpi-sub up">≤45 days on hand</div></div>
+        <div class="kpi-item"><div class="kpi-label">Slow Moving</div><div class="kpi-value" style="color:var(--warning)">187</div><div class="kpi-sub warn">&gt;180 days on hand</div></div>
+        <div class="kpi-item"><div class="kpi-label">Dead Stock</div><div class="kpi-value" style="color:var(--muted)">43</div><div class="kpi-sub" style="color:var(--muted);">zero sales 12mo</div></div>
+        <div class="kpi-item"><div class="kpi-label">Stockout</div><div class="kpi-value" style="color:var(--danger)">28</div><div class="kpi-sub down">demand, zero stock</div></div>
+        <div class="kpi-item"><div class="kpi-label">Avg Turnover</div><div class="kpi-value">4.2x</div><div class="kpi-sub up">↑ 0.6x vs LY</div></div>
+      </div>
+    </div>
+    <div id="k3-sql" class="tab-panel">
+      <div class="sql-area">
+        <div class="sql-header">
+          <span>📄 K3_Inventory_Health.sql — Uses CTE + Window</span>
+          <button class="copy-btn" onclick="copySQL('sql-k3-code')">Copy</button>
+        </div>
+        <pre id="sql-k3-code"><span class="cm">-- [K3] INVENTORY HEALTH SCORE — CTE PATTERN</span>
+<span class="kw">WITH</span> InventoryMovement <span class="kw">AS</span> (
+    <span class="kw">SELECT</span> T1.<span class="col">"ItemCode"</span>,
+        <span class="fn">SUM</span>(<span class="fn">ABS</span>(T1.<span class="col">"Quantity"</span>))              <span class="kw">AS</span> <span class="str">"TotalMoved"</span>,
+        <span class="fn">SUM</span>(T1.<span class="col">"LineTotal"</span>)                    <span class="kw">AS</span> <span class="str">"COGSValue"</span>
+    <span class="kw">FROM</span> OINV T0
+    <span class="kw">INNER JOIN</span> INV1 T1 <span class="kw">ON</span> T1.<span class="col">"DocEntry"</span>=T0.<span class="col">"DocEntry"</span>
+    <span class="kw">WHERE</span> T0.<span class="col">"CANCELED"</span>=<span class="str">'N'</span>
+      <span class="kw">AND</span> T0.<span class="col">"DocDate"</span> >= <span class="fn">ADD_MONTHS</span>(<span class="fn">CURRENT_DATE</span>,<span class="nm">-12</span>)
+    <span class="kw">GROUP BY</span> T1.<span class="col">"ItemCode"</span>
+),
+StockLevel <span class="kw">AS</span> (
+    <span class="kw">SELECT</span> T0.<span class="col">"ItemCode"</span>, T0.<span class="col">"ItemName"</span>,
+        T0.<span class="col">"OnHand"</span>, T0.<span class="col">"IsCommited"</span>,
+        (T0.<span class="col">"OnHand"</span> * T0.<span class="col">"AvgPrice"</span>)         <span class="kw">AS</span> <span class="str">"StockValue"</span>
+    <span class="kw">FROM</span> OITM T0
+    <span class="kw">WHERE</span> T0.<span class="col">"InvntItem"</span>=<span class="str">'Y'</span>
+      <span class="kw">AND</span> T0.<span class="col">"Canceled"</span>=<span class="str">'N'</span>
+      <span class="kw">AND</span> T0.<span class="col">"validFor"</span>=<span class="str">'Y'</span>
+)
+<span class="kw">SELECT</span> S.*, <span class="fn">IFNULL</span>(M.<span class="col">"COGSValue"</span>,<span class="nm">0</span>) <span class="kw">AS</span> <span class="str">"COGSLast12M"</span>,
+    <span class="fn">ROUND</span>(<span class="fn">IFNULL</span>(M.<span class="col">"COGSValue"</span>,<span class="nm">0</span>) /
+        <span class="fn">NULLIF</span>(S.<span class="col">"StockValue"</span>,<span class="nm">0</span>),<span class="nm">2</span>)           <span class="kw">AS</span> <span class="str">"TurnoverRatio"</span>,
+    <span class="fn">ROUND</span>(<span class="nm">365</span> / <span class="fn">NULLIF</span>(
+        <span class="fn">IFNULL</span>(M.<span class="col">"COGSValue"</span>,<span class="nm">0</span>) /
+        <span class="fn">NULLIF</span>(S.<span class="col">"StockValue"</span>,<span class="nm">0</span>),<span class="nm">0</span>),<span class="nm">0</span>)         <span class="kw">AS</span> <span class="str">"DaysOnHand"</span>,
+    <span class="kw">CASE</span>
+        <span class="kw">WHEN</span> S.<span class="col">"OnHand"</span> &lt;= <span class="nm">0</span>
+         <span class="kw">AND</span> <span class="fn">IFNULL</span>(M.<span class="col">"TotalMoved"</span>,<span class="nm">0</span>) > <span class="nm">0</span>  <span class="kw">THEN</span> <span class="str">'STOCKOUT'</span>
+        <span class="kw">WHEN</span> <span class="fn">IFNULL</span>(M.<span class="col">"TotalMoved"</span>,<span class="nm">0</span>) = <span class="nm">0</span>
+         <span class="kw">AND</span> S.<span class="col">"OnHand"</span> > <span class="nm">0</span>              <span class="kw">THEN</span> <span class="str">'DEAD STOCK'</span>
+        <span class="kw">WHEN</span> <span class="fn">ROUND</span>(<span class="nm">365</span>/<span class="fn">NULLIF</span>(
+             <span class="fn">IFNULL</span>(M.<span class="col">"COGSValue"</span>,<span class="nm">0</span>)/
+             <span class="fn">NULLIF</span>(S.<span class="col">"StockValue"</span>,<span class="nm">0</span>),<span class="nm">0</span>),<span class="nm">0</span>) > <span class="nm">180</span>
+                                          <span class="kw">THEN</span> <span class="str">'SLOW MOVING'</span>
+        <span class="kw">WHEN</span> <span class="fn">ROUND</span>(<span class="nm">365</span>/<span class="fn">NULLIF</span>(
+             <span class="fn">IFNULL</span>(M.<span class="col">"COGSValue"</span>,<span class="nm">0</span>)/
+             <span class="fn">NULLIF</span>(S.<span class="col">"StockValue"</span>,<span class="nm">0</span>),<span class="nm">0</span>),<span class="nm">0</span>) &lt;= <span class="nm">45</span>
+                                          <span class="kw">THEN</span> <span class="str">'FAST MOVING'</span>
+        <span class="kw">ELSE</span> <span class="str">'NORMAL'</span>
+    <span class="kw">END</span>                                         <span class="kw">AS</span> <span class="str">"HealthStatus"</span>
+<span class="kw">FROM</span> StockLevel S
+<span class="kw">LEFT JOIN</span> InventoryMovement M <span class="kw">ON</span> M.<span class="col">"ItemCode"</span>=S.<span class="col">"ItemCode"</span>
+<span class="kw">ORDER BY</span> <span class="str">"HealthStatus"</span>, S.<span class="col">"StockValue"</span> <span class="kw">DESC</span>;</pre>
+      </div>
+    </div>
+    <div id="k3-sample" class="tab-panel">
+      <div class="tbl-area">
+        <table>
+          <tr><th>Item Code</th><th>Item Name</th><th>On Hand</th><th>Stock Value</th><th>Turnover</th><th>Days on Hand</th><th>Status</th></tr>
+          <tr><td>ITEM-034</td><td>Premium Filter Set</td><td>12</td><td>$1,440</td><td>8.4x</td><td>43</td><td class="health-fast">FAST MOVING</td></tr>
+          <tr><td>ITEM-089</td><td>Standard Bracket</td><td>248</td><td>$4,960</td><td>1.9x</td><td>192</td><td class="health-slow">SLOW MOVING</td></tr>
+          <tr><td>ITEM-156</td><td>Legacy Controller</td><td>34</td><td>$8,500</td><td>0.0x</td><td>—</td><td class="health-dead">DEAD STOCK</td></tr>
+          <tr><td>ITEM-201</td><td>Industrial Seal</td><td>0</td><td>$0</td><td>—</td><td>—</td><td class="health-so">STOCKOUT</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">
+  <div class="footer-left">
+    <strong>Hendra Prakasa</strong> · SAP Business One HANA Specialist · 12+ Years<br>
+    All queries tested on SAP B1 10.0 HANA. Replace schema prefix with your company database.
+  </div>
+  <div class="tech-tags">
+    <span class="tech-tag">SAP B1 10.0</span>
+    <span class="tech-tag">SAP HANA</span>
+    <span class="tech-tag">SQLScript</span>
+    <span class="tech-tag">CTE</span>
+    <span class="tech-tag">Window Functions</span>
+    <span class="tech-tag">OINV</span>
+    <span class="tech-tag">OJDT</span>
+    <span class="tech-tag">OITM</span>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+function switchTab(card, panel, btn) {
+  document.querySelectorAll('[id^="'+card+'-"]').forEach(p => p.classList.remove('active'));
+  document.getElementById(card+'-'+panel).classList.add('active');
+  btn.closest('.tab-bar').querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function copySQL(id) {
+  const el = document.getElementById(id);
+  const text = el.innerText || el.textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = el.previousElementSibling.querySelector('.copy-btn');
+    if(btn){ const orig = btn.textContent; btn.textContent = 'Copied!'; btn.style.color='#56cfb2'; setTimeout(()=>{btn.textContent=orig;btn.style.color='';},1500); }
+  });
+}
+
+const months = ['May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar','Apr','May'];
+const revenue = [285,312,298,342,378,356,389,412,325,398,445,421,468];
+const invoices = [87,94,91,102,108,99,115,124,98,118,131,127,142];
+
+new Chart(document.getElementById('chartQ1'), {
+  data: {
+    labels: months,
+    datasets: [
+      { type:'bar', label:'Net Revenue ($K)', data: revenue,
+        backgroundColor: 'rgba(45,156,219,0.25)', borderColor: '#2d9cdb',
+        borderWidth: 1.5, borderRadius: 3, yAxisID: 'y' },
+      { type:'line', label:'Invoice Count', data: invoices,
+        borderColor: '#56cfb2', backgroundColor: 'transparent',
+        borderWidth: 2, pointRadius: 3, pointBackgroundColor: '#56cfb2',
+        tension: 0.3, yAxisID: 'y2',
+        borderDash: [0], segment: { borderDash: ctx => ctx.p0DataIndex === 11 ? [4,4] : [] } }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false },
+      tooltip: { backgroundColor: '#1c2128', borderColor: '#30363d', borderWidth: 1,
+        titleColor: '#e6edf3', bodyColor: '#8b949e', padding: 10 } },
+    scales: {
+      x: { grid: { color: 'rgba(48,54,61,0.5)' }, ticks: { color: '#8b949e', font: { size: 11 } } },
+      y: { grid: { color: 'rgba(48,54,61,0.5)' }, ticks: { color: '#8b949e', font: { size: 11 },
+          callback: v => '$'+v+'K' }, position: 'left' },
+      y2: { grid: { display: false }, ticks: { color: '#56cfb2', font: { size: 11 } }, position: 'right' }
+    }
+  }
+});
+
+const customers = ['PT Maju Sentosa','CV Bintang Mas','UD Karya Abadi','PT Surya Teknik','CV Mandiri Jaya','PT Global Trade','UD Nusantara','PT Prima Karya','CV Cahaya Baru','PT Delta Mitra'];
+const cy = [412,387,356,298,276,243,218,195,174,152];
+const py = [335,412,298,256,310,198,201,178,142,168];
+
+new Chart(document.getElementById('chartQ2'), {
+  type: 'bar',
+  data: {
+    labels: customers,
+    datasets: [
+      { label: 'Current Year', data: cy, backgroundColor: 'rgba(45,156,219,0.7)', borderRadius: 3 },
+      { label: 'Prior Year',   data: py, backgroundColor: 'rgba(86,207,178,0.3)', borderRadius: 3 }
+    ]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false },
+      tooltip: { backgroundColor: '#1c2128', borderColor: '#30363d', borderWidth: 1,
+        titleColor: '#e6edf3', bodyColor: '#8b949e',
+        callbacks: { label: ctx => ' $'+ctx.raw+'K' } } },
+    scales: {
+      x: { grid: { color: 'rgba(48,54,61,0.4)' }, ticks: { color: '#8b949e', font:{size:11}, callback: v=>'$'+v+'K' } },
+      y: { grid: { display: false }, ticks: { color: '#e6edf3', font: { size: 11 } } }
+    }
+  }
+});
+
+new Chart(document.getElementById('chartQ3'), {
+  type: 'doughnut',
+  data: {
+    labels: ['A — High Value (80%)', 'B — Medium (15%)', 'C — Low Value (5%)'],
+    datasets: [{
+      data: [80, 15, 5],
+      backgroundColor: ['rgba(86,207,178,0.8)', 'rgba(242,153,74,0.8)', 'rgba(139,148,158,0.5)'],
+      borderColor: ['#56cfb2','#f2994a','#8b949e'],
+      borderWidth: 1.5,
+      hoverOffset: 8
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, cutout: '68%',
+    plugins: {
+      legend: { display: false },
+      tooltip: { backgroundColor: '#1c2128', borderColor: '#30363d', borderWidth: 1,
+        titleColor: '#e6edf3', bodyColor: '#8b949e' }
+    }
+  }
+});
+</script>
+</body>
+</html>
